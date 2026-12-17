@@ -436,6 +436,34 @@ get_dvds_max (PhotPtr p)
 
   ndom = wmain[p->grid].ndom;
 
+  /* Local conservative velocity-gradient bound for 2D grids. */
+  if (zdom[ndom].coord_type != SPHERICAL && USE_GRADIENTS != FALSE)
+  {
+    double xlocal[3], g, norm = 0.0;
+    int j, k;
+
+    stuff_v (p->x, xlocal);
+    xlocal[2] = fabs (xlocal[2]);
+
+    coord_fraction (ndom, 0, xlocal, nnn, frac, &nelem);
+
+    for (j = 0; j < 3; j++)
+    {
+      for (k = 0; k < 3; k++)
+      {
+        g = 0.0;
+
+        for (nn = 0; nn < nelem; nn++)
+          g += wmain[nnn[nn]].v_grad[j][k] * frac[nn];
+
+        norm += g * g;
+      }
+    }
+
+    if (isfinite (norm) && norm > 0.0)
+      return DVDS_MAX_SAFETY * sqrt (norm);
+  }
+
   coord_fraction (ndom, 0, p->x, nnn, frac, &nelem);
 
   dvds = 0;
